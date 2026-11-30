@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# Builder stage: compile the source-built extensions against PostgreSQL 18
+# Builder stage: compile the source-built extensions against PostgreSQL 19
 # headers (from the PGDG apt repository). Nothing from this stage except the
 # installed extension files makes it into the final image.
 # ---------------------------------------------------------------------------
@@ -7,16 +7,16 @@ FROM debian:trixie-slim AS builder
 
 ARG DEBIAN_FRONTEND=noninteractive
 
-# Add the PGDG apt repository (provides postgresql-server-dev-18)
+# Add the PGDG apt repository (provides postgresql-server-dev-19)
 RUN set -eux; \
 	apt-get update; \
 	apt-get install -y --no-install-recommends ca-certificates curl gnupg; \
 	curl -sSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /etc/apt/trusted.gpg.d/pgdg.gpg; \
 	echo "deb [signed-by=/etc/apt/trusted.gpg.d/pgdg.gpg] http://apt.postgresql.org/pub/repos/apt trixie-pgdg main" > /etc/apt/sources.list.d/pgdg.list; \
 	apt-get update; \
-	# libicu-dev: PG18 server headers unconditionally include <unicode/ucol.h>
+	# libicu-dev: PG19 server headers unconditionally include <unicode/ucol.h>
 	# libcurl4-openssl-dev: required by pg_net (HTTP extension)
-	apt-get install -y --no-install-recommends build-essential postgresql-server-dev-18 libicu-dev libcurl4-openssl-dev; \
+	apt-get install -y --no-install-recommends build-essential postgresql-server-dev-19 libicu-dev libcurl4-openssl-dev; \
 	rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
@@ -64,7 +64,7 @@ LABEL org.opencontainers.image.authors="tekmanic"
 
 ARG DEBIAN_FRONTEND=noninteractive
 
-# Add the PGDG apt repository and install PostgreSQL 18 + the apt extensions
+# Add the PGDG apt repository and install PostgreSQL 19 + the apt extensions
 RUN set -eux; \
 	apt-get update; \
 	apt-get install -y --no-install-recommends ca-certificates curl gnupg locales openssl; \
@@ -72,35 +72,35 @@ RUN set -eux; \
 	echo "deb [signed-by=/etc/apt/trusted.gpg.d/pgdg.gpg] http://apt.postgresql.org/pub/repos/apt trixie-pgdg main" > /etc/apt/sources.list.d/pgdg.list; \
 	apt-get update; \
 	apt-get install -y --no-install-recommends \
-		postgresql-18 \
-		postgresql-client-18 \
+		postgresql-19 \
+		postgresql-client-19 \
 		libcurl4t64 \
-		postgresql-18-postgis-3 \
-		postgresql-18-postgis-3-scripts \
-		postgresql-18-pgrouting \
-		postgresql-18-pgrouting-scripts \
-		postgresql-18-pgtap \
-		postgresql-18-cron \
-		postgresql-18-pgvector; \
-	# the package postinst creates a default cluster at /var/lib/postgresql/18/main;
+		postgresql-19-postgis-3 \
+		postgresql-19-postgis-3-scripts \
+		postgresql-19-pgrouting \
+		postgresql-19-pgrouting-scripts \
+		postgresql-19-pgtap \
+		postgresql-19-cron \
+		postgresql-19-pgvector; \
+	# the package postinst creates a default cluster at /var/lib/postgresql/19/main;
 	# this image uses PGDATA=/var/lib/postgresql/data instead
-	pg_dropcluster 18 main; \
+	pg_dropcluster 19 main; \
 	apt-get autoremove -y; \
 	apt-get autoclean; \
 	rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 # Source-built extensions (compiled in the builder stage).
 # pg_net is the only C extension (pgjwt and pgmq are pure-SQL); its .so is
-# installed into the PG18 pkglibdir by PGXS.
-COPY --from=builder /usr/lib/postgresql/18/lib/pg_net.so /usr/lib/postgresql/18/lib/
-COPY --from=builder /usr/share/postgresql/18/extension/pgjwt* /usr/share/postgresql/18/extension/
-COPY --from=builder /usr/share/postgresql/18/extension/pg_net* /usr/share/postgresql/18/extension/
-COPY --from=builder /usr/share/postgresql/18/extension/pgmq* /usr/share/postgresql/18/extension/
+# installed into the PG19 pkglibdir by PGXS.
+COPY --from=builder /usr/lib/postgresql/19/lib/pg_net.so /usr/lib/postgresql/19/lib/
+COPY --from=builder /usr/share/postgresql/19/extension/pgjwt* /usr/share/postgresql/19/extension/
+COPY --from=builder /usr/share/postgresql/19/extension/pg_net* /usr/share/postgresql/19/extension/
+COPY --from=builder /usr/share/postgresql/19/extension/pgmq* /usr/share/postgresql/19/extension/
 
 # Locale setup for initdb
 RUN localedef -i en_US -f UTF-8 en_US.UTF-8
 
-ENV PG_VERSION=18
+ENV PG_VERSION=19
 ENV LANGUAGE=en_US.UTF-8
 ENV LANG=en_US.UTF-8
 
